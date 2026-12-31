@@ -56,4 +56,4 @@ People's names, contacts and the signed-in player in the screenshots are made up
 
 **Data collection:** I do not collect any user data.
 
-**Privacy policy URL:** a public link to `PRIVACY.md`.
+**Privacy policy URL:** https://github.com/yashkaps/betterpong/blob/main/PRIVACY.md
