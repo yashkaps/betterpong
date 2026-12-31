@@ -233,6 +233,23 @@ html.omni-refresh {
     td.omnipong:last-child table.omnipong:not(:has(td)) th { position: static; border: 0; background: transparent; }
   }
 
+  &.omni-usatt td.omnipong:last-child {
+    h3 { max-width: 640px; margin: 14px auto; font-size: 15px; font-weight: 400; line-height: 1.6; }
+    h3 > br:first-child { display: none; }
+    h3:last-of-type { font-size: 14px; color: var(--muted); }
+    form > br { display: none; }
+  }
+
+  /* "Do you really wish to remove this event?" and "Really withdraw?" */
+  &.omni-confirm td.omnipong:last-child {
+    br { display: none; }
+    h2:first-of-type { margin-bottom: 20px; font-size: 15px; font-weight: 500; color: var(--muted); }
+    h3:first-of-type { font-size: 20px; }
+    h3 ~ :is(h2, h3) { margin: 0 0 20px; font-size: 16px; font-weight: 400; }
+    input[value="YES"] { background: var(--stop); border-color: var(--stop); color: #fff; }
+    input[value="YES"]:hover { background: #8f1d16; }
+  }
+
   /* Narrow windows: put the sidebar above the page */
   @media (max-width: 560px) {
     .omnipong-text-announce { display: none; }

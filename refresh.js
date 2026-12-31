@@ -27,22 +27,28 @@
     ["results", / - Player Results$/],
     ["info", /^You are requesting to enter the following /],
     ["clubs", /^Current list of Clubs\b/],
-    ["family", /^Family Members can enter\b/],
+    ["family", /^(Family Members can enter\b|Select a Family Member$)/],
+    ["usatt", /^Please enter your USATT account number\b/],
+    ["confirm", / - Withdraw$/],
   ];
   let memberPage = null;
   let upcomingTournaments = false;
 
+  // Removing an event is headed by the event's name, so go by the question under it.
+  const REMOVE_QUESTION = /^Do you really wish to remove this event from your entry\?$/;
+
   function findMemberPage() {
-    const heading = document.querySelector("td.omnipong h3");
-    // Wait until the heading has fully arrived before trusting its text.
-    if (!heading || (!heading.nextSibling && document.readyState === "loading")) return false;
-    const text = heading.textContent.replace(/\s+/g, " ").trim();
-    memberPage = MEMBER_PAGES.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
-    upcomingTournaments = text.startsWith("Upcoming Tournaments");
-    if (memberPage) {
-      root.classList.add("omni-member", `omni-${memberPage}`);
-      root.classList.toggle("omni-refresh", !isOff());
-    }
+    // Wait until a heading has fully arrived before trusting its text.
+    const headings = [...document.querySelectorAll("td.omnipong h3")]
+      .filter((heading) => heading.nextSibling || document.readyState !== "loading")
+      .map((heading) => heading.textContent.replace(/\s+/g, " ").trim());
+    if (!headings.length) return false;
+    memberPage = MEMBER_PAGES.find(([, pattern]) => pattern.test(headings[0]))?.[0]
+      ?? (headings.some((text) => REMOVE_QUESTION.test(text)) ? "confirm" : null);
+    if (!memberPage) return false;
+    upcomingTournaments = headings[0].startsWith("Upcoming Tournaments");
+    root.classList.add("omni-member", `omni-${memberPage}`);
+    root.classList.toggle("omni-refresh", !isOff());
     return true;
   }
 

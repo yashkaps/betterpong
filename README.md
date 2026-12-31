@@ -22,7 +22,7 @@ After editing a file, click the reload icon on the extension's card, then refres
 - Counts a tournament once when it's listed under both a national series and its state.
 - Filters player lists as you type a name, club, state or event.
 - Restyles the signed-in pages for entering a tournament: your activities, the terms, the event list,
-  the player summary, your results, clubs and family. Entered events, unpaid balances and the payment warning stand out.
+  the player summary, your results, removing an event, withdrawing, clubs, family and your USATT number. Entered events, unpaid balances and the payment warning stand out.
 - Adds a "Use original look" switch to the menu bar.
 
 It asks for no permissions and sends no data anywhere. Sign-in, payment,

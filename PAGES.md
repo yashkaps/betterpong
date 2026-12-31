@@ -20,6 +20,10 @@ Any page not listed as restyled keeps OmniPong's own look.
 | Entry not open | Upcoming > Info | You are requesting to enter the following ... |
 | Clubs | Sidebar > Clubs | Current list of Clubs and their Members |
 | Family | Sidebar > Family | Family Members can enter and pay ... (only seen with no family members added) |
+| Add family | Family > Add Family | Select a Family Member |
+| Connect USATT account | USATT > Update | Please enter your USATT account number ... |
+| Remove an event | Event list > Remove | The event's name, so it's recognised by the question under it: "Do you really wish to remove this event from your entry?" |
+| Withdraw | A summary > Withdraw | ... - Withdraw |
 
 ## Not restyled yet
 
@@ -40,10 +44,13 @@ Any page not listed as restyled keeps OmniPong's own look.
 
 These may change the account as soon as they are clicked, so what they show is unknown.
 
-- USATT > Update
-- Family > Add Family
+- Add family > Select
+- Connect USATT account > Continue
 - A summary > Donate
-- A summary > Withdraw
-- Event list > Remove
+
+## Which buttons act straight away
+
+- Enter, on the event list, signs you up with no confirmation.
+- Remove and Withdraw both ask YES or NO first. Withdraw needs every event removed before it.
 
 MapQuest, on a summary, opens another site.
