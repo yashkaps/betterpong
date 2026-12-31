@@ -7,9 +7,15 @@ Unofficial, and not affiliated with OmniPong.
 
 ## Install
 
-1. Open `chrome://extensions` and turn on **Developer mode** (top right).
-2. Click **Load unpacked** and choose this folder.
-3. Open <https://www.omnipong.com/t-tourney.asp?e=0>.
+**[Add it from the Chrome Web Store](https://chromewebstore.google.com/detail/betterpong-cleaner-ui-for/iokpclpiedajfdolmppglmpnajdkklih)**
+
+Then open <https://www.omnipong.com/t-tourney.asp?e=0> to see it.
+
+Or run it from the code:
+
+1. Download or clone this repository.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and choose this folder.
 
 After editing a file, click the reload icon on the extension's card, then refresh the page.
 
@@ -44,7 +50,6 @@ A "Use original look" switch in the menu bar turns all of this off.
 ## Known limits
 
 - Made for Chrome on a computer. It hasn't been checked in windows narrower than about 720 pixels.
-- Signed-in pages were tested on saved copies, not by running the extension on a live account.
 - It relies on OmniPong's current page layout and headings, so a change there could break parts of it.
 
 ## Files
