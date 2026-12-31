@@ -1,7 +1,9 @@
-# OmniPong Refresh
+# BetterPong
 
 A Chrome extension that gives OmniPong's tournament and entry pages a cleaner look.
 Unofficial, and not affiliated with OmniPong.
+
+![The tournament list before and with BetterPong](store/screenshot-1-before-after.png)
 
 ## Install
 
@@ -37,7 +39,7 @@ A "Use original look" switch in the menu bar turns all of this off.
   share one address, so the extension recognises the ones it restyles by their text and leaves any others alone.
 - Printing uses OmniPong's own layout.
 - It asks for no permissions and sends no data anywhere. The look you chose is remembered in the browser,
-  and tournament filters last until you close the tab.
+  and tournament filters last until you close the tab. See [PRIVACY.md](PRIVACY.md).
 
 ## Known limits
 
@@ -51,3 +53,11 @@ A "Use original look" switch in the menu bar turns all of this off.
 - `PAGES.md`: every signed-in page and whether it's restyled
 - `refresh.css`: all the styling, scoped to `html.omni-refresh`
 - `refresh.js`: the switch, recognising signed-in pages, filters, player search and highlights
+- `icons/`: the extension's icon
+- `store/`: Chrome Web Store text and images, and the icon's source
+
+To build the upload file for the store:
+
+```bash
+mkdir -p dist && rm -f dist/betterpong.zip && zip -r dist/betterpong.zip manifest.json refresh.css refresh.js icons
+```
