@@ -15,6 +15,17 @@
     try { off ? localStorage.setItem(OFF_KEY, "1") : localStorage.removeItem(OFF_KEY); } catch {}
   };
 
+  // OmniPong has no viewport tag, so phones draw it at desktop width and shrink it.
+  // Computers ignore the tag. 980 is what phones use when there isn't one.
+  const viewport = Object.assign(document.createElement("meta"), { name: "viewport" });
+
+  function applyLook() {
+    const on = !isOff();
+    root.classList.toggle("omni-refresh", on);
+    viewport.content = on ? "width=device-width, initial-scale=1" : "width=980";
+    if (!viewport.isConnected) root.append(viewport);
+  }
+
   // Every signed-in page has the same address with a scrambled code after it, so
   // the only way to tell them apart is the heading. Only these are restyled:
   // sign-in, payment, profile, password and anything unknown stay original.
@@ -48,8 +59,23 @@
     if (!memberPage) return false;
     upcomingTournaments = headings[0].startsWith("Upcoming Tournaments");
     root.classList.add("omni-member", `omni-${memberPage}`);
-    root.classList.toggle("omni-refresh", !isOff());
+    applyLook();
     return true;
+  }
+
+  // The sign-in page keeps its original look, which is tiny on a phone, so open it
+  // zoomed in on the form. Focusing the box isn't enough: iOS only zooms on a tap.
+  function showLogin() {
+    const box = document.querySelector('form[action^="Members.asp" i] input[name="Login_Id"]');
+    if (!box || isOff()) return;
+    if (matchMedia("(hover: none)").matches && screen.width <= 600) {
+      const column = box.closest("td");
+      const scale = screen.width / (column.offsetWidth + 40);
+      viewport.content = `width=980, initial-scale=${scale.toFixed(2)}`;
+      root.append(viewport);
+      requestAnimationFrame(() => scrollTo(0, column.getBoundingClientRect().top + scrollY));
+    }
+    box.focus({ preventScroll: true });
   }
 
   if (isMembers) {
@@ -57,10 +83,10 @@
     observer.observe(document, { childList: true, subtree: true });
     document.addEventListener("DOMContentLoaded", () => {
       observer.disconnect();
-      if (!memberPage) findMemberPage();
+      if (!memberPage && !findMemberPage()) showLogin();
     });
   } else {
-    root.classList.toggle("omni-refresh", !isOff());
+    applyLook();
   }
 
   // OmniPong picks the page with the `t` query parameter.
@@ -85,7 +111,7 @@
     };
     button.addEventListener("click", () => {
       setOff(!isOff());
-      root.classList.toggle("omni-refresh", !isOff());
+      applyLook();
       label();
       for (const update of onSwitch) update();
     });
@@ -133,6 +159,85 @@
       const amount = parseFloat(row.cells[1]?.textContent.replace(/[^\d.-]/g, ""));
       if (amount > 0) row.classList.add("omni-due");
     }
+  }
+
+  // ---- Phones ----
+
+  // On phones the stylesheet turns these tables into cards. It needs to know
+  // what each one holds, which only the column headings say.
+  const CARD_TABLES = [
+    ["tournaments", /^Action\|List\|Name\b/],
+    ["activities", /^Action\|Activity Name\b/],
+    ["players", /\|(State\|Club|Club\|State)\|Ratings/],
+    ["matches", /^Opponent\b/],
+    ["places", /\|First Place\|/],
+    ["entry", /^#\|(Action|Reason)\|/],
+    ["people", /^Select\|Name\|/],
+  ];
+
+  const checkedTables = new WeakSet();
+
+  function markCardTables() {
+    if (isMembers && !memberPage) return;
+    const loading = document.readyState === "loading";
+    for (const table of document.querySelectorAll("table.omnipong")) {
+      // A second row means the headings have fully arrived.
+      if (checkedTables.has(table) || (loading && table.rows.length < 2)) continue;
+      checkedTables.add(table);
+      const headings = [...table.rows[0]?.cells ?? []].map((cell) => cell.textContent.trim()).join("|");
+      const kind = CARD_TABLES.find(([, pattern]) => pattern.test(headings))?.[0];
+      if (!kind) continue;
+      table.classList.add("omni-cards", `omni-cards-${kind}`);
+      if (/\|Club\|State\|/.test(headings)) table.classList.add("omni-club-first");
+    }
+    if (loading) return;
+    for (const cell of document.querySelectorAll(".omni-cards-entry td")) {
+      cell.classList.toggle("omni-blank", !cell.textContent.trim() && !cell.firstElementChild);
+    }
+  }
+
+  // Mark tables as they arrive: the longest lists take several seconds to load.
+  const tableObserver = new MutationObserver(markCardTables);
+  tableObserver.observe(document, { childList: true, subtree: true });
+  document.addEventListener("DOMContentLoaded", () => tableObserver.disconnect());
+
+  // A draw too wide for the window scrolls by itself, so the buttons above it stay
+  // put. With a mouse, also keep its bottom edge, and so its scrollbar, on screen.
+  function fitDraw() {
+    const draw = view === "112" && document.querySelector("td.omnipong > center ~ center");
+    if (!draw) return;
+    const fit = () => {
+      draw.style.maxHeight = "";
+      if (isOff() || matchMedia("(hover: none)").matches || draw.scrollWidth <= draw.clientWidth) return;
+      const top = draw.getBoundingClientRect().top + scrollY;
+      draw.style.maxHeight = `${Math.max(240, innerHeight - top - 56)}px`;
+    };
+    fit();
+    addEventListener("resize", fit);
+    onSwitch.push(fit);
+  }
+
+  // OmniPong opens its menu, and explains its short event names, on hover.
+  function addTapSupport() {
+    const menu = document.querySelector(".o-menu2 .dropdown");
+    document.addEventListener("click", (event) => {
+      const inMenu = event.target.closest(".dropbtn");
+      menu?.classList.toggle("omni-open", !!inMenu && !menu.classList.contains("omni-open"));
+      event.target.closest("table.omnipong :is(b, td)[title]")?.classList.toggle("omni-explain");
+    });
+  }
+
+  // The signed-in sidebar sits above the page on phones, so keep only its first group open.
+  function addAccountButton() {
+    const line = document.querySelector('td.omnipong[width="130"] div.hr');
+    if (!line?.parentElement.querySelector(".menu-header")) return;
+    const button = el("button", { type: "button", className: "omni-more", textContent: "Account" });
+    button.setAttribute("aria-expanded", "false");
+    button.addEventListener("click", () => {
+      const open = line.parentElement.classList.toggle("omni-open");
+      button.setAttribute("aria-expanded", String(open));
+    });
+    line.before(button);
   }
 
   // ---- Tournament list: filters and date order ----
@@ -393,14 +498,20 @@
     if (isMembers) {
       if (!memberPage) return;
       addToggle();
+      markCardTables();
+      addTapSupport();
+      addAccountButton();
       if (memberPage === "events") markEntryEvents();
       if (memberPage === "summary") markSummary();
       if (upcomingTournaments) addTournamentFilters();
       return;
     }
     addToggle();
+    markCardTables();
+    addTapSupport();
     markCurrentView();
     markResults();
+    fitDraw();
     addTournamentFilters();
     addPlayerSearch();
   });

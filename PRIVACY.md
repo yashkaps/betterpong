@@ -16,8 +16,9 @@ This happens inside your browser, and none of that content is saved or sent anyw
 Because they are in OmniPong's own site storage, OmniPong's pages could technically read them.
 Clearing your browser's site data for omnipong.com removes both.
 
-**Pages it leaves alone.** It does not change OmniPong's sign-in, payment, profile or password pages. The sign-in
-page and signed-in pages share an address, so it checks their headings to know which ones to skip.
+**Pages it leaves alone.** It does not restyle OmniPong's sign-in, payment, profile or password pages. The sign-in
+page and signed-in pages share an address, so it checks their headings to know which ones to skip. On the sign-in
+page it only puts the cursor in the Login ID box and, on a phone, zooms in on the form. It never reads what you type there.
 
 BetterPong is unofficial and not affiliated with OmniPong, which has its own privacy practices.
 

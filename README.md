@@ -43,13 +43,14 @@ A "Use original look" switch in the menu bar turns all of this off.
 
 - Sign-in, payment, profile, password and director pages keep OmniPong's own look. Signed-in pages all
   share one address, so the extension recognises the ones it restyles by their text and leaves any others alone.
+  On the sign-in page it only puts the cursor in the Login ID box and, on a phone, zooms in on the form.
 - Printing uses OmniPong's own layout.
 - It asks for no permissions and sends no data anywhere. The look you chose is remembered in the browser,
   and tournament filters last until you close the tab. See [PRIVACY.md](PRIVACY.md).
 
 ## Known limits
 
-- Made for Chrome on a computer. It hasn't been checked in windows narrower than about 720 pixels.
+- Published for Chrome on a computer. There is a phone layout, but it has only been checked in Chrome at phone sizes and in Safari in the iPhone Simulator, not on a real phone.
 - It relies on OmniPong's current page layout and headings, so a change there could break parts of it.
 
 ## Files
