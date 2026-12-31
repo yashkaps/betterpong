@@ -16,7 +16,7 @@
   };
 
   // Every signed-in page has the same address with a scrambled code after it, so
-  // the only way to tell them apart is the heading. Only these four are restyled:
+  // the only way to tell them apart is the heading. Only these are restyled:
   // sign-in, payment, profile, password and anything unknown stay original.
   const isMembers = /^\/members\.asp$/i.test(location.pathname);
   const MEMBER_PAGES = [
@@ -24,8 +24,13 @@
     ["terms", /^You are about to enter the following /],
     ["events", / - Events$/],
     ["summary", / - Player Summary$/],
+    ["results", / - Player Results$/],
+    ["info", /^You are requesting to enter the following /],
+    ["clubs", /^Current list of Clubs\b/],
+    ["family", /^Family Members can enter\b/],
   ];
   let memberPage = null;
+  let upcomingTournaments = false;
 
   function findMemberPage() {
     const heading = document.querySelector("td.omnipong h3");
@@ -33,6 +38,7 @@
     if (!heading || (!heading.nextSibling && document.readyState === "loading")) return false;
     const text = heading.textContent.replace(/\s+/g, " ").trim();
     memberPage = MEMBER_PAGES.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
+    upcomingTournaments = text.startsWith("Upcoming Tournaments");
     if (memberPage) {
       root.classList.add("omni-member", `omni-${memberPage}`);
       root.classList.toggle("omni-refresh", !isOff());
@@ -145,36 +151,58 @@
     return match ? new Date(2000 + Number(match[3]), match[1] - 1, match[2]) : null;
   }
 
-  function readTournaments() {
+  // The public list has 8 columns, the signed-in one 5 and no level.
+  const LISTS = {
+    public: { columns: 8, name: 2, city: 3, date: 4, level: 7 },
+    member: { columns: 5, name: 1, city: 2, date: 3 },
+  };
+
+  function readTournaments(list) {
     const sections = [];
     for (const table of document.querySelectorAll("table.omnipong")) {
       const headings = [...table.querySelectorAll("th")].map((th) => th.textContent.trim());
-      if (headings[7] !== "USATT Level") continue;
+      if (isMembers
+        ? headings.length !== list.columns || headings[list.city] !== "City, State" || headings[list.date] !== "Date"
+        : headings[list.level] !== "USATT Level") continue;
       const heading = table.previousElementSibling;
       const title = heading?.textContent.trim() ?? "";
-      const listsState = headings[3] === "City, State"; // national sections mix states
-      const events = [...table.rows].slice(1).filter((row) => row.cells.length === 8).map((row) => {
-        const cell = (index) => row.cells[index].textContent.trim();
-        const code = listsState ? cell(3).match(/,\s*([A-Za-z]{2})$/)?.[1].toUpperCase() : null;
-        const place = listsState ? STATES[code] ?? cell(3).split(",").pop().trim() : title;
+      const listsState = headings[list.city] === "City, State";
+      // National sections mix states, and repeat events that are also listed under their state.
+      const national = isMembers ? /^USATT /.test(title) : listsState;
+      const rows = [...table.rows].slice(1).filter((row) => row.cells.length === list.columns);
+      const events = rows.map((row) => {
+        const text = (index) => row.cells[index].textContent.trim();
+        const city = text(list.city);
+        const code = city.match(/,\s*([A-Za-z]{2})$/)?.[1].toUpperCase();
+        const place = national ? STATES[code] ?? city.split(",").pop().trim() : title;
         return {
-          row, place,
+          row, place, national,
           addPlace: !listsState,
           home: row.parentElement,
-          date: startDate(cell(4)),
-          level: cell(7),
+          key: [text(list.name), text(list.date), place].join("|"),
+          date: startDate(text(list.date)),
+          level: list.level ? text(list.level) : "",
           open: !!row.cells[0].querySelector('input[value="Enter"]'),
         };
       });
+      // Signed-in sections are wrapped in one element; public ones are loose siblings.
       const gap = table.nextElementSibling?.nodeName === "BR" ? table.nextElementSibling : null;
-      sections.push({ table, events, parts: [heading, table, gap].filter(Boolean) });
+      const parts = isMembers ? [table.closest("h4") ?? table] : [heading, table, gap].filter(Boolean);
+      sections.push({ table, events, parts });
+    }
+    const local = new Set(sections.flatMap((s) => s.events).filter((e) => !e.national).map((e) => e.key));
+    for (const { events } of sections) {
+      for (const event of events) event.repeat = event.national && local.has(event.key);
     }
     return sections;
   }
 
   function addTournamentFilters() {
-    const sections = readTournaments();
-    const events = sections.flatMap((section) => section.events);
+    const list = isMembers ? LISTS.member : LISTS.public;
+    const storageKey = isMembers ? `${FILTER_KEY}Member` : FILTER_KEY;
+    const sections = readTournaments(list);
+    const rows = sections.flatMap((section) => section.events);
+    const events = rows.filter((event) => !event.repeat);
     if (!events.length) return;
 
     const makeSelect = (allLabel, key, order) => {
@@ -196,7 +224,7 @@
     count.setAttribute("role", "status");
     const bar = el("div", { className: "omni-bar" },
       el("label", {}, "Location", place),
-      el("label", {}, "Level", level),
+      ...(list.level ? [el("label", {}, "Level", level)] : []),
       el("label", {}, open, "Open for entry"),
       el("label", {}, "Group by", order),
       clear, count);
@@ -205,7 +233,7 @@
 
     // Kept for this tab only, so going to a player list and back doesn't lose them.
     try {
-      const saved = JSON.parse(sessionStorage.getItem(FILTER_KEY)) ?? {};
+      const saved = JSON.parse(sessionStorage.getItem(storageKey)) ?? {};
       place.value = saved.place ?? "";
       level.value = saved.level ?? "";
       order.value = saved.order ?? "";
@@ -215,7 +243,7 @@
     for (const select of [place, level, order]) if (select.selectedIndex < 0) select.value = "";
 
     function restoreRows() {
-      for (const event of events) event.home.append(event.row);
+      for (const event of rows) event.home.append(event.row);
       for (const label of document.querySelectorAll(".omni-place")) label.remove();
       byDate.replaceChildren();
     }
@@ -230,15 +258,15 @@
         if (!months.has(month)) months.set(month, []);
         months.get(month).push(event);
       }
-      for (const [month, list] of months) {
+      for (const [month, monthEvents] of months) {
         const table = sections[0].table.cloneNode(false);
         table.classList.remove("omni-hidden");
         const header = sections[0].table.rows[0].cloneNode(true);
-        header.cells[3].textContent = "City, State";
-        const body = el("tbody", {}, header, ...list.map((event) => event.row));
-        for (const event of list) {
+        header.cells[list.city].textContent = "City, State";
+        const body = el("tbody", {}, header, ...monthEvents.map((event) => event.row));
+        for (const event of monthEvents) {
           if (event.addPlace) {
-            event.row.cells[3].append(el("span", {
+            event.row.cells[list.city].append(el("span", {
               className: "omni-place", textContent: `, ${STATE_CODES[event.place] ?? event.place}`,
             }));
           }
@@ -267,20 +295,22 @@
       updateCounts(place, "place", [atLevel, isOpen]);
       updateCounts(level, "level", [inPlace, isOpen]);
       const dated = order.value === "date" && !isOff();
+      const filtered = !!(place.value || level.value || open.checked);
+      const shown = (event) => matches.has(event) || (event.repeat && !filtered);
 
-      for (const event of events) event.row.classList.toggle("omni-hidden", !matches.has(event));
+      for (const event of rows) event.row.classList.toggle("omni-hidden", !shown(event));
       for (const section of sections) {
-        const empty = dated || !section.events.some((event) => matches.has(event));
+        const empty = dated || !section.events.some(shown);
         for (const part of section.parts) part.classList.toggle("omni-hidden", empty);
       }
       if (dated) showByDate(matches);
 
-      count.textContent = matches.size
+      count.textContent = !filtered ? `${events.length} tournaments` : matches.size
         ? `Showing ${matches.size} of ${events.length}`
         : "No tournaments match these filters";
-      clear.hidden = !(place.value || level.value || open.checked);
+      clear.hidden = !filtered;
       try {
-        sessionStorage.setItem(FILTER_KEY, JSON.stringify({
+        sessionStorage.setItem(storageKey, JSON.stringify({
           place: place.value, level: level.value, order: order.value, open: open.checked,
         }));
       } catch {}
@@ -359,6 +389,7 @@
       addToggle();
       if (memberPage === "events") markEntryEvents();
       if (memberPage === "summary") markSummary();
+      if (upcomingTournaments) addTournamentFilters();
       return;
     }
     addToggle();

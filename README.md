@@ -18,9 +18,11 @@ After editing a file, click the reload icon on the extension's card, then refres
 - Highlights the current view in the row of "Sort by" buttons.
 - Colours wins and losses in round-robin groups.
 - Filters the tournament list by location, level and open for entry, and groups it by state or date.
+- Filters your signed-in Upcoming Tournaments list the same way, minus level, which OmniPong doesn't show there.
+- Counts a tournament once when it's listed under both a national series and its state.
 - Filters player lists as you type a name, club, state or event.
-- Restyles the signed-in pages for entering a tournament: your activities, the terms, the event list
-  and the player summary. Entered events, unpaid balances and the payment warning stand out.
+- Restyles the signed-in pages for entering a tournament: your activities, the terms, the event list,
+  the player summary, your results, clubs and family. Entered events, unpaid balances and the payment warning stand out.
 - Adds a "Use original look" switch to the menu bar.
 
 It asks for no permissions and sends no data anywhere. Sign-in, payment,
@@ -30,5 +32,6 @@ so the extension recognises the ones it restyles by their heading and leaves any
 ## Files
 
 - `manifest.json`: which pages the extension runs on
+- `PAGES.md`: every signed-in page and whether it's restyled
 - `refresh.css`: all the styling, scoped to `html.omni-refresh`
 - `refresh.js`: the switch, recognising signed-in pages, filters, player search, current-view highlight and win/loss colours
