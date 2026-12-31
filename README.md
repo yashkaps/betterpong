@@ -50,7 +50,6 @@ A "Use original look" switch in the menu bar turns all of this off.
 ## Known limits
 
 - Made for Chrome on a computer. It hasn't been checked in windows narrower than about 720 pixels.
-- Signed-in pages were tested on saved copies, not by running the extension on a live account.
 - It relies on OmniPong's current page layout and headings, so a change there could break parts of it.
 
 ## Files
