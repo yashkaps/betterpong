@@ -16,7 +16,7 @@ html.omni-refresh {
   --stop: #b3261e;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  body.background { background: var(--page); color: var(--ink); font-family: var(--font); }
+  body { background: var(--page); color: var(--ink); font-family: var(--font); }
   table { font-family: var(--font); color: var(--ink); }
   td { background-color: transparent; }
   a { color: var(--link); }
@@ -33,7 +33,7 @@ html.omni-refresh {
   .omnipong-text-announce { width: 1px; white-space: nowrap; font: 400 13px/1.4 var(--font); }
 
   .o-menu2 {
-    display: flex; align-items: center; gap: 4px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
     height: auto; min-height: 44px; padding: 0 12px;
     box-sizing: border-box; background: var(--table); z-index: 10;
   }
@@ -67,6 +67,29 @@ html.omni-refresh {
   img.largeLeft, img.largeRight { border: 0; border-radius: 10px; }
   img[usemap] { border-radius: 10px; }
 
+  /* Player pages put each table inside its own heading */
+  h4 > table.omnipong { margin-top: 10px; }
+
+  /* Filter and search bar */
+  .omni-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+    width: 97%; margin: 16px auto; padding: 12px 14px; box-sizing: border-box;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); font: 400 14px var(--font); text-align: left;
+  }
+  .omni-bar label { display: inline-flex; align-items: center; gap: 8px; }
+  .omni-bar input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--table); }
+  td.omnipong .omni-bar input[type="search"] { width: 280px; }
+  .omni-bar button {
+    padding: 6px 12px; border: 1px solid #c3ccd5; border-radius: 6px;
+    background: var(--card); color: var(--ink); font: 500 13px var(--font); cursor: pointer;
+  }
+  .omni-bar button:hover { background: var(--head); }
+  .omni-bar button[hidden] { display: none; }
+  .omni-count { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .omni-replaced { display: none; }
+  .omni-by-date h4 { width: 97%; margin: 28px auto 8px; text-align: left; }
+
   /* Buttons and form controls */
   td.omnipong input:is([type="submit"], [type="button"]) {
     width: auto; min-width: 72px; height: auto; margin: 2px 0; padding: 6px 12px;
@@ -79,7 +102,7 @@ html.omni-refresh {
   td.omnipong input.omnipong_green[type="submit"]:hover { background: #105a37; }
   td.omnipong input.omnipong_red[type="submit"] { background: transparent; border-color: transparent; color: var(--stop); }
   td.omnipong input.omni-current[type="submit"] { background: var(--table); border-color: var(--table); color: #fff; }
-  td.omnipong :is(input[type="text"], input:not([type]), select) {
+  td.omnipong :is(input[type="text"], input[type="search"], input:not([type]), select) {
     width: auto; height: 32px; padding: 0 8px; box-sizing: border-box;
     border: 1px solid #c3ccd5; border-radius: 6px;
     background: var(--card); color: var(--ink); font: 400 14px var(--font);
@@ -105,6 +128,101 @@ html.omni-refresh {
   /* Contact and Ball Info in the eight-column tournament list */
   table.omnipong td:is(:nth-child(6):nth-last-child(3), :nth-child(7):nth-last-child(2)) { white-space: nowrap; }
 
+  @media (max-width: 1000px) {
+    table.omnipong td, table.omnipong th { padding: 7px 5px; white-space: normal !important; }
+    td.omnipong { padding-left: 8px; padding-right: 8px; }
+  }
+
+  /* Signed-in pages: a sidebar cell, then the page */
+  &.omni-member {
+    td.omnipong[width="130"] { width: 176px; padding: 24px 12px; }
+    td.omnipong[width="130"] h4 { margin: 0; font-size: 13px; }
+    td.omnipong[width="130"] h4 > br { display: none; }
+    :is(.menu-header, .menu-header1) {
+      height: auto; margin: 0 0 6px; padding: 0 12px;
+      color: var(--muted); font: 600 12.5px/1.4 var(--font); text-align: left;
+    }
+    div.hr { width: 100%; margin: 14px 0; background: var(--line); }
+    td.omnipong[width="130"] input[type="submit"] {
+      display: block; width: 100%; margin: 0; padding: 8px 12px;
+      border-color: transparent; background: transparent; font-size: 14px; text-align: left;
+    }
+    td.omnipong[width="130"] input[type="submit"]:hover { background: #e3e9ee; }
+    td.omnipong[width="130"] input[value="Back"] { border-color: #c3ccd5; background: var(--card); text-align: center; }
+    td.omnipong[width="130"] input[value="Withdraw"] { color: var(--stop); }
+    td.omnipong[width="130"] table.omnipong { width: 100%; margin-bottom: 6px; }
+    td.omnipong[width="130"] th { position: static; background: var(--card); color: var(--ink); font-weight: 500; }
+    img.logout { display: block; margin: 0 auto; }
+
+    h2 { margin: 4px 0; font-size: 22px; font-weight: 600; }
+    h3 { margin: 6px 0 16px; font-size: 17px; }
+    h4 > p { margin: 0; }
+    table.omnipong + table.omnipong { margin-top: 16px; }
+    td.omnipong input:is([value="I Accept"], [value="Online"], .omnipong2[value="Enter"]) {
+      background: var(--go); border-color: var(--go); color: #fff;
+    }
+    td.omnipong input:is([value="I Accept"], [value="Online"], .omnipong2[value="Enter"]):hover { background: #105a37; }
+    td.omnipong input[value="Remove"] { color: var(--stop); }
+    td.omnipong input.omnipong3[type="submit"] { min-width: 120px; padding: 9px 16px; font-size: 15px; }
+  }
+
+  &.omni-terms td.omnipong:last-child {
+    h3 { max-width: 560px; margin: 0 auto; font-size: 15px; font-weight: 400; line-height: 1.6; }
+    h2:first-of-type { margin-bottom: 20px; font-size: 15px; font-weight: 500; color: var(--muted); }
+    h3 > br:first-child { display: none; }
+    /* The two lines under the buttons say unpaid entries can be removed */
+    input ~ h3 { max-width: 640px; box-sizing: border-box; padding: 0 16px; background: #fff4d6; font-weight: 500; }
+    input ~ h3:first-of-type, input + h3 { margin-top: 24px; padding-top: 10px; border-radius: 8px 8px 0 0; }
+    input ~ h3:last-of-type { padding-bottom: 10px; border-radius: 0 0 8px 8px; }
+  }
+
+  &.omni-events {
+    /* Bring "Click the Back button ... make any payments" above the table */
+    td.omnipong:last-child > center { display: flex; flex-direction: column; align-items: center; }
+    td.omnipong:last-child table.omnipong { order: 2; }
+    td.omnipong:last-child table.omnipong ~ h3 {
+      order: 1; margin: 12px 0 18px; padding: 10px 16px; border-radius: 8px;
+      background: #fff4d6; font-size: 14px; font-weight: 500;
+    }
+    h3 ~ h2 { margin-top: 0; font-size: 15px; font-weight: 400; color: var(--muted); }
+    table.omnipong td { vertical-align: middle; }
+    table.omnipong td:is(:nth-child(6), :nth-child(7)) { white-space: nowrap; }
+    tr.omni-entered > td { background: #e2f3e9; }
+    tr.omni-entered:hover > td { background: #d6eddf; }
+    tr.omni-ineligible > td { color: var(--muted); background: #f8f9fa; }
+    table.omnipong tr > td:is(:nth-child(3), :last-child) { font-weight: 600; }
+    table.omnipong tr.omni-ineligible > td:is(:nth-child(3), :last-child) { font-weight: 400; }
+  }
+
+  &.omni-summary {
+    td.omnipong:last-child table.omnipong { max-width: 760px; }
+    tr.omni-balance > td { font-size: 17px; font-weight: 600; }
+    tr.omni-due > td { background: #fff4d6; }
+    tr.omni-due:hover > td { background: #ffeebf; }
+    td.omnipong input[value="Donate"] { min-width: 0; margin-left: 8px; padding: 3px 10px; }
+  }
+
+  /* Narrow windows: put the sidebar above the page */
+  @media (max-width: 560px) {
+    .omnipong-text-announce { display: none; }
+  }
+  @media (max-width: 760px) {
+    .o-menu-image { height: 34px; }
+    .omnipong-header td { padding: 6px 10px; height: 48px; }
+    .omnipong-text { font-size: 18px; }
+    &.omni-member {
+      body > table, body > table > tbody, body > table > tbody > tr, td.omnipong { display: block; width: auto; }
+      td.omnipong[width="130"] { width: auto; padding: 12px 8px 0; }
+      td.omnipong[width="130"] h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+      td.omnipong[width="130"] :is(input[type="submit"], table.omnipong) { width: auto; }
+      td.omnipong[width="130"] table.omnipong tr { display: inline-block; }
+      td.omnipong[width="130"] th { border: 0; }
+      :is(.menu-header, .menu-header1) { margin: 0; }
+      div.hr { margin: 4px 0; }
+      img.logout { margin: 0; }
+    }
+  }
+
   /* Draws and brackets (t=112). Bracket lines are cell borders drawn with
      inline styles at exact pixel sizes, so change colours and fonts only,
      never padding, size or border width. */
@@ -122,4 +240,20 @@ html.omni-refresh {
     td.omni-loss { background: #fbeceb; }
   }
 }
+}
+
+/* Applies to print too, so a filtered list prints filtered. */
+html.omni-refresh .omni-hidden { display: none !important; }
+
+/* With the original look on, hide the added bars and match OmniPong's own menu. */
+html:not(.omni-refresh) .omni-bar { display: none; }
+html:not(.omni-refresh) .omni-toggle {
+  position: absolute; top: 5px; right: 20px; padding: 0; border: 0;
+  background: transparent; color: #000; cursor: pointer;
+  font: bold 20px "Times New Roman", Times, serif;
+}
+html:not(.omni-refresh) .omni-toggle:hover { text-decoration: underline; }
+
+@media print {
+  .omni-bar, html .omni-toggle { display: none !important; }
 }

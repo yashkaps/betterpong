@@ -1,11 +1,12 @@
 // Runs at document_start so the page never flashes its original look.
-// Every rule in refresh.css is scoped to html.omni-refresh, so removing that
-// class restores the original page.
+// Every rule that changes OmniPong's own elements is scoped to
+// html.omni-refresh, so removing that class restores the original page.
 (() => {
   const OFF_KEY = "omniRefreshOff";
+  const FILTER_KEY = "omniRefreshFilters";
   const root = document.documentElement;
 
-  // localStorage rather than chrome.storage: it can be read synchronously here,
+  // Page storage rather than chrome.storage: it can be read synchronously here,
   // and it means the extension needs no permissions.
   const isOff = () => {
     try { return localStorage.getItem(OFF_KEY) === "1"; } catch { return false; }
@@ -14,18 +15,59 @@
     try { off ? localStorage.setItem(OFF_KEY, "1") : localStorage.removeItem(OFF_KEY); } catch {}
   };
 
-  root.classList.toggle("omni-refresh", !isOff());
+  // Every signed-in page has the same address with a scrambled code after it, so
+  // the only way to tell them apart is the heading. Only these four are restyled:
+  // sign-in, payment, profile, password and anything unknown stay original.
+  const isMembers = /^\/members\.asp$/i.test(location.pathname);
+  const MEMBER_PAGES = [
+    ["dashboard", /^(Entered|Upcoming|Finished) (Activities|Tournaments|Leagues|Camps)\b/],
+    ["terms", /^You are about to enter the following /],
+    ["events", / - Events$/],
+    ["summary", / - Player Summary$/],
+  ];
+  let memberPage = null;
+
+  function findMemberPage() {
+    const heading = document.querySelector("td.omnipong h3");
+    // Wait until the heading has fully arrived before trusting its text.
+    if (!heading || (!heading.nextSibling && document.readyState === "loading")) return false;
+    const text = heading.textContent.replace(/\s+/g, " ").trim();
+    memberPage = MEMBER_PAGES.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
+    if (memberPage) {
+      root.classList.add("omni-member", `omni-${memberPage}`);
+      root.classList.toggle("omni-refresh", !isOff());
+    }
+    return true;
+  }
+
+  if (isMembers) {
+    const observer = new MutationObserver(() => { if (findMemberPage()) observer.disconnect(); });
+    observer.observe(document, { childList: true, subtree: true });
+    document.addEventListener("DOMContentLoaded", () => {
+      observer.disconnect();
+      if (!memberPage) findMemberPage();
+    });
+  } else {
+    root.classList.toggle("omni-refresh", !isOff());
+  }
 
   // OmniPong picks the page with the `t` query parameter.
   const view = new URLSearchParams(location.search).get("t");
   if (view === "112") root.classList.add("omni-draw");
 
+  // Functions to run after switching between the new and original look.
+  const onSwitch = [];
+
+  function el(tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
+
   function addToggle() {
     const menu = document.querySelector(".o-menu2");
     if (!menu) return;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "omni-toggle";
+    const button = el("button", { type: "button", className: "omni-toggle" });
     const label = () => {
       button.textContent = isOff() ? "Use new look" : "Use original look";
     };
@@ -33,6 +75,7 @@
       setOff(!isOff());
       root.classList.toggle("omni-refresh", !isOff());
       label();
+      for (const update of onSwitch) update();
     });
     label();
     menu.append(button);
@@ -59,9 +102,269 @@
     }
   }
 
+  // The event list is one table with a heading row before each group.
+  function markEntryEvents() {
+    let group = "";
+    for (const row of document.querySelectorAll("table.omnipong tr")) {
+      const title = row.cells[2]?.nodeName === "TH" ? row.cells[2].textContent : "";
+      if (title) {
+        group = /not eligible/.test(title) ? "omni-ineligible" : /have entered/.test(title) ? "omni-entered" : "";
+      }
+      if (group) row.classList.add(group);
+    }
+  }
+
+  function markSummary() {
+    for (const row of document.querySelectorAll("table.omnipong tr")) {
+      if (row.cells[0]?.textContent.trim() !== "Balance") continue;
+      row.classList.add("omni-balance");
+      const amount = parseFloat(row.cells[1]?.textContent.replace(/[^\d.-]/g, ""));
+      if (amount > 0) row.classList.add("omni-due");
+    }
+  }
+
+  // ---- Tournament list: filters and date order ----
+
+  const STATES = {
+    AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado",
+    CT: "Connecticut", DE: "Delaware", DC: "District of Columbia", FL: "Florida", GA: "Georgia",
+    HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas",
+    KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts",
+    MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana",
+    NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico",
+    NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma",
+    OR: "Oregon", PA: "Pennsylvania", PR: "Puerto Rico", RI: "Rhode Island", SC: "South Carolina",
+    SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia",
+    WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
+  };
+  const STATE_CODES = Object.fromEntries(Object.entries(STATES).map(([code, name]) => [name, code]));
+
+  // Dates read "01/27/27 - 01/31/27" or "02/27/27".
+  function startDate(text) {
+    const match = text.match(/(\d\d)\/(\d\d)\/(\d\d)/);
+    return match ? new Date(2000 + Number(match[3]), match[1] - 1, match[2]) : null;
+  }
+
+  function readTournaments() {
+    const sections = [];
+    for (const table of document.querySelectorAll("table.omnipong")) {
+      const headings = [...table.querySelectorAll("th")].map((th) => th.textContent.trim());
+      if (headings[7] !== "USATT Level") continue;
+      const heading = table.previousElementSibling;
+      const title = heading?.textContent.trim() ?? "";
+      const listsState = headings[3] === "City, State"; // national sections mix states
+      const events = [...table.rows].slice(1).filter((row) => row.cells.length === 8).map((row) => {
+        const cell = (index) => row.cells[index].textContent.trim();
+        const code = listsState ? cell(3).match(/,\s*([A-Za-z]{2})$/)?.[1].toUpperCase() : null;
+        const place = listsState ? STATES[code] ?? cell(3).split(",").pop().trim() : title;
+        return {
+          row, place,
+          addPlace: !listsState,
+          home: row.parentElement,
+          date: startDate(cell(4)),
+          level: cell(7),
+          open: !!row.cells[0].querySelector('input[value="Enter"]'),
+        };
+      });
+      const gap = table.nextElementSibling?.nodeName === "BR" ? table.nextElementSibling : null;
+      sections.push({ table, events, parts: [heading, table, gap].filter(Boolean) });
+    }
+    return sections;
+  }
+
+  function addTournamentFilters() {
+    const sections = readTournaments();
+    const events = sections.flatMap((section) => section.events);
+    if (!events.length) return;
+
+    const makeSelect = (allLabel, key, order) => {
+      const values = [...new Set(events.map((event) => event[key]))].filter(Boolean).sort(order);
+      return el("select", {}, el("option", { value: "", textContent: allLabel }),
+        ...values.map((value) => el("option", { value, textContent: value })));
+    };
+    const stars = (level) => (/^\d/.test(level) ? parseInt(level, 10) : -1);
+
+    const place = makeSelect("Anywhere", "place", (a, b) => a.localeCompare(b));
+    const level = makeSelect("Any level", "level",
+      (a, b) => stars(b) - stars(a) || a.localeCompare(b));
+    const open = el("input", { type: "checkbox" });
+    const order = el("select", {},
+      el("option", { value: "", textContent: "State" }),
+      el("option", { value: "date", textContent: "Date" }));
+    const clear = el("button", { type: "button", textContent: "Clear filters" });
+    const count = el("span", { className: "omni-count" });
+    count.setAttribute("role", "status");
+    const bar = el("div", { className: "omni-bar" },
+      el("label", {}, "Location", place),
+      el("label", {}, "Level", level),
+      el("label", {}, open, "Open for entry"),
+      el("label", {}, "Group by", order),
+      clear, count);
+    const byDate = el("div", { className: "omni-by-date" });
+    sections[0].parts[0].before(bar, byDate);
+
+    // Kept for this tab only, so going to a player list and back doesn't lose them.
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(FILTER_KEY)) ?? {};
+      place.value = saved.place ?? "";
+      level.value = saved.level ?? "";
+      order.value = saved.order ?? "";
+      open.checked = !!saved.open;
+    } catch {}
+    // A saved choice this list doesn't have leaves the select blank.
+    for (const select of [place, level, order]) if (select.selectedIndex < 0) select.value = "";
+
+    function restoreRows() {
+      for (const event of events) event.home.append(event.row);
+      for (const label of document.querySelectorAll(".omni-place")) label.remove();
+      byDate.replaceChildren();
+    }
+
+    function showByDate(matches) {
+      const months = new Map();
+      const sorted = [...matches].sort((a, b) => (a.date ?? Infinity) - (b.date ?? Infinity));
+      for (const event of sorted) {
+        const month = event.date
+          ? event.date.toLocaleDateString("en-US", { month: "long", year: "numeric" })
+          : "Date not listed";
+        if (!months.has(month)) months.set(month, []);
+        months.get(month).push(event);
+      }
+      for (const [month, list] of months) {
+        const table = sections[0].table.cloneNode(false);
+        table.classList.remove("omni-hidden");
+        const header = sections[0].table.rows[0].cloneNode(true);
+        header.cells[3].textContent = "City, State";
+        const body = el("tbody", {}, header, ...list.map((event) => event.row));
+        for (const event of list) {
+          if (event.addPlace) {
+            event.row.cells[3].append(el("span", {
+              className: "omni-place", textContent: `, ${STATE_CODES[event.place] ?? event.place}`,
+            }));
+          }
+        }
+        table.append(body);
+        byDate.append(el("h4", { textContent: month }), table);
+      }
+    }
+
+    const inPlace = (event) => !place.value || event.place === place.value;
+    const atLevel = (event) => !level.value || event.level === level.value;
+    const isOpen = (event) => !open.checked || event.open;
+
+    // Each option's count allows for the other filters, so it says what picking it would show.
+    function updateCounts(select, key, others) {
+      const possible = events.filter((event) => others.every((test) => test(event)));
+      for (const option of [...select.options].slice(1)) {
+        const count = possible.filter((event) => event[key] === option.value).length;
+        option.textContent = `${option.value} (${count})`;
+      }
+    }
+
+    function update() {
+      restoreRows();
+      const matches = new Set(events.filter((e) => inPlace(e) && atLevel(e) && isOpen(e)));
+      updateCounts(place, "place", [atLevel, isOpen]);
+      updateCounts(level, "level", [inPlace, isOpen]);
+      const dated = order.value === "date" && !isOff();
+
+      for (const event of events) event.row.classList.toggle("omni-hidden", !matches.has(event));
+      for (const section of sections) {
+        const empty = dated || !section.events.some((event) => matches.has(event));
+        for (const part of section.parts) part.classList.toggle("omni-hidden", empty);
+      }
+      if (dated) showByDate(matches);
+
+      count.textContent = matches.size
+        ? `Showing ${matches.size} of ${events.length}`
+        : "No tournaments match these filters";
+      clear.hidden = !(place.value || level.value || open.checked);
+      try {
+        sessionStorage.setItem(FILTER_KEY, JSON.stringify({
+          place: place.value, level: level.value, order: order.value, open: open.checked,
+        }));
+      } catch {}
+    }
+
+    bar.addEventListener("change", update);
+    clear.addEventListener("click", () => {
+      place.value = level.value = "";
+      open.checked = false;
+      update();
+      place.focus();
+    });
+    onSwitch.push(update);
+    update();
+  }
+
+  // ---- Player lists: filter as you type ----
+
+  const words = (text) =>
+    text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+  function addPlayerSearch() {
+    // OmniPong's own box only jumps to the next match on the page.
+    const original = document.getElementById("search")?.closest("table");
+    if (!original) return;
+
+    const lists = [...document.querySelectorAll("table.omnipong")].map((table) => {
+      const gap = table.nextElementSibling?.nodeName === "BR" ? table.nextElementSibling : null;
+      // Club and state views have spacer rows between groups.
+      const rows = [...table.rows].filter((row) => row.querySelector("td")).map((row) => ({
+        row,
+        words: row.cells.length >= 4 && row.cells[0].textContent.trim()
+          ? [...new Set(words([...row.cells].map((cell) => cell.textContent).join(" ")))]
+          : null,
+      }));
+      return { rows, parts: [table, gap].filter(Boolean) };
+    }).filter((list) => list.rows.some((item) => item.words));
+    if (!lists.length) return;
+
+    const total = lists.reduce((sum, list) => sum + list.rows.filter((item) => item.words).length, 0);
+    const noun = view === "102" ? "entries" : "players";
+    const input = el("input", {
+      type: "search", placeholder: "Name, club, state or event", autocomplete: "off", spellcheck: false,
+    });
+    if (view === "102") input.placeholder = "Name, club or state";
+    const count = el("span", { className: "omni-count" });
+    count.setAttribute("role", "status");
+    original.classList.add("omni-replaced");
+    original.before(el("div", { className: "omni-bar" }, el("label", {}, "Find players", input), count));
+
+    function update() {
+      const wanted = words(input.value);
+      let shown = 0;
+      for (const list of lists) {
+        let any = false;
+        for (const { row, words: has } of list.rows) {
+          const match = !wanted.length ||
+            (!!has && wanted.every((want) => has.some((word) => word.startsWith(want))));
+          row.classList.toggle("omni-hidden", !match);
+          if (match && has) { any = true; shown++; }
+        }
+        for (const part of list.parts) part.classList.toggle("omni-hidden", !any);
+      }
+      if (!wanted.length) count.textContent = `${total.toLocaleString("en-US")} ${noun}`;
+      else if (shown) count.textContent = `Showing ${shown.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} ${noun}`;
+      else count.textContent = `No ${noun} match “${input.value.trim()}”`;
+    }
+
+    input.addEventListener("input", update);
+    update();
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    if (isMembers) {
+      if (!memberPage) return;
+      addToggle();
+      if (memberPage === "events") markEntryEvents();
+      if (memberPage === "summary") markSummary();
+      return;
+    }
     addToggle();
     markCurrentView();
     markResults();
+    addTournamentFilters();
+    addPlayerSearch();
   });
 })();

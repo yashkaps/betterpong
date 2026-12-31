@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "OmniPong Refresh",
   "version": "0.1.0",
-  "description": "A cleaner look for OmniPong's public tournament pages. Unofficial; not affiliated with OmniPong.",
+  "description": "A cleaner look for OmniPong's tournament and entry pages. Unofficial; not affiliated with OmniPong.",
   "minimum_chrome_version": "120",
   "content_scripts": [
     {
@@ -12,7 +12,9 @@
         "*://*.omnipong.com/OmniPong.asp*",
         "*://*.omnipong.com/t-tourney.asp*",
         "*://*.omnipong.com/T-tourney.asp*",
-        "*://*.omnipong.com/T-Tourney.asp*"
+        "*://*.omnipong.com/T-Tourney.asp*",
+        "*://*.omnipong.com/Members.asp*",
+        "*://*.omnipong.com/members.asp*"
       ],
       "css": ["refresh.css"],
       "js": ["refresh.js"],
