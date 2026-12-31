@@ -39,6 +39,17 @@ Signed-in pages:
 
 A "Use original look" switch in the menu bar turns all of this off.
 
+## Safari on iPhone
+
+Not on the App Store. `safari/` is a small iPhone app that carries the extension, using the same files as Chrome.
+You need a Mac with Xcode, and iOS 17.2 or later.
+
+1. Open `safari/BetterPong.xcodeproj` in Xcode.
+2. Pick an iPhone simulator and run it. For your own iPhone, first choose your team under Signing & Capabilities
+   for both targets, and change both bundle identifiers to ones of your own (the extension's must start with the
+   app's). With a free Apple ID the app stops working after 7 days, until you run it again.
+3. On the iPhone, open omnipong.com in Safari, turn on BetterPong under Manage Extensions, and allow it on the site.
+
 ## What it leaves alone
 
 - Sign-in, payment, profile, password and director pages keep OmniPong's own look. Signed-in pages all
@@ -60,6 +71,7 @@ A "Use original look" switch in the menu bar turns all of this off.
 - `refresh.js`: the switch, recognising signed-in pages, filters, player search and highlights
 - `icons/`: the extension's icon
 - `store/`: Chrome Web Store text and images, and the icon's source
+- `safari/`: the iPhone app that carries the extension in Safari
 
 To build the upload file for the store:
 
