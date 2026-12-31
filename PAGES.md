@@ -1,7 +1,7 @@
 # Signed-in pages
 
 Every signed-in page shares the address `Members.asp?M=<code>`, so the extension recognises pages by
-their heading. This lists each page reachable from a signed-in button, checked on 2026-12-30.
+their heading, or in one case by the question under it. This lists each page reachable from a signed-in button, checked on 2026-12-30.
 Any page not listed as restyled keeps OmniPong's own look.
 
 ## Restyled
@@ -25,7 +25,7 @@ Any page not listed as restyled keeps OmniPong's own look.
 | Remove an event | Event list > Remove | The event's name, so it's recognised by the question under it: "Do you really wish to remove this event from your entry?" |
 | Withdraw | A summary > Withdraw | ... - Withdraw |
 
-## Not restyled yet
+## Not restyled
 
 | Page | How to get there | Notes |
 | --- | --- | --- |

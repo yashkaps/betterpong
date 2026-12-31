@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OmniPong Refresh",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A cleaner look for OmniPong's tournament and entry pages. Unofficial; not affiliated with OmniPong.",
   "minimum_chrome_version": "120",
   "content_scripts": [
