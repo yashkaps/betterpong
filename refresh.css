@@ -1,0 +1,125 @@
+/* OmniPong has no doctype, so Chrome uses quirks mode: tables don't inherit
+   fonts or colours from body, and need them set explicitly.
+   Screen only, so printed draws keep OmniPong's own print layout. */
+@media screen {
+html.omni-refresh {
+  --ink: #15212e;
+  --muted: #586675;
+  --line: #dfe5eb;
+  --page: #f3f5f7;
+  --card: #ffffff;
+  --head: #eaeef2;
+  --brand: #e0f0ff;   /* baked into the logo and map images */
+  --table: #12436d;   /* tournament-table blue */
+  --link: #14599a;
+  --go: #157347;
+  --stop: #b3261e;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  body.background { background: var(--page); color: var(--ink); font-family: var(--font); }
+  table { font-family: var(--font); color: var(--ink); }
+  td { background-color: transparent; }
+  a { color: var(--link); }
+  a:hover { text-decoration: underline; }
+  :is(a, button, input, select):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+  /* Header and menu */
+  .seperator1 { display: none; }
+  .omnipong-header { width: 100%; background: var(--brand); }
+  .omnipong-header td { background: var(--brand); height: 64px; padding: 8px 16px; vertical-align: middle; }
+  .omnipong-header .omnipong-image { width: 1px; }
+  .o-menu-image { height: 48px; width: auto; float: none; display: block; }
+  .omnipong-text { width: auto; font: 600 22px var(--font); }
+  .omnipong-text-announce { width: 1px; white-space: nowrap; font: 400 13px/1.4 var(--font); }
+
+  .o-menu2 {
+    display: flex; align-items: center; gap: 4px;
+    height: auto; min-height: 44px; padding: 0 12px;
+    box-sizing: border-box; background: var(--table); z-index: 10;
+  }
+  a.main_menu:is(:link, :visited), .dropbtn, .omni-toggle {
+    margin: 0; padding: 8px 12px; border: 0; border-radius: 6px;
+    background: transparent; color: #fff; font: 500 15px var(--font); cursor: pointer;
+  }
+  a.main_menu:hover, .dropdown:hover .dropbtn, .omni-toggle:hover {
+    background: rgb(255 255 255 / .15); text-decoration: none;
+  }
+  .o-menu2 :focus-visible { outline-color: #fff; }
+  .omni-toggle { margin-left: auto; font-size: 13px; }
+  .dropdown-content {
+    padding: 6px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); box-shadow: 0 8px 24px rgb(21 33 46 / .18);
+    font: 400 15px var(--font);
+  }
+  .dropdown:focus-within .dropdown-content { display: block; }
+  .dropdown-content a { padding: 8px 12px; border-radius: 5px; color: var(--ink); white-space: nowrap; }
+  .dropdown-content a:hover { background: var(--head); text-decoration: none; }
+
+  /* Page body: OmniPong wraps everything in one bordered table */
+  body > table, body > form > table { border: 0; max-width: 1320px; margin: 0 auto; }
+  td.omnipong { border: 0; padding: 20px 16px 48px; }
+  h1, h2, h3, h4, h5 { font-family: var(--font); }
+  h1 { font-size: 24px; }
+  h3 { margin: 12px 10px; font-size: 20px; font-weight: 600; }
+  h4 { margin: 28px 0 8px; font-size: 17px; font-weight: 600; }
+  h5 { font-size: 13px; font-weight: 400; color: var(--muted); }
+  hr { background: var(--line); }
+  img.largeLeft, img.largeRight { border: 0; border-radius: 10px; }
+  img[usemap] { border-radius: 10px; }
+
+  /* Buttons and form controls */
+  td.omnipong input:is([type="submit"], [type="button"]) {
+    width: auto; min-width: 72px; height: auto; margin: 2px 0; padding: 6px 12px;
+    border: 1px solid #c3ccd5; border-radius: 6px;
+    background: var(--card); color: var(--ink);
+    font: 500 13px var(--font); cursor: pointer;
+  }
+  td.omnipong input:is([type="submit"], [type="button"]):hover { background: var(--head); }
+  td.omnipong input.omnipong_green[type="submit"] { background: var(--go); border-color: var(--go); color: #fff; }
+  td.omnipong input.omnipong_green[type="submit"]:hover { background: #105a37; }
+  td.omnipong input.omnipong_red[type="submit"] { background: transparent; border-color: transparent; color: var(--stop); }
+  td.omnipong input.omni-current[type="submit"] { background: var(--table); border-color: var(--table); color: #fff; }
+  td.omnipong :is(input[type="text"], input:not([type]), select) {
+    width: auto; height: 32px; padding: 0 8px; box-sizing: border-box;
+    border: 1px solid #c3ccd5; border-radius: 6px;
+    background: var(--card); color: var(--ink); font: 400 14px var(--font);
+  }
+
+  /* Data tables */
+  table.omnipong {
+    border: 1px solid var(--line); border-radius: 8px;
+    border-collapse: separate; border-spacing: 0;
+    background: var(--card); font: 400 14px/1.4 var(--font);
+  }
+  table.omnipong th {
+    position: sticky; top: 0; z-index: 1;
+    padding: 9px 10px; border: 0; border-bottom: 1px solid var(--line);
+    background: var(--head); color: var(--muted); font-size: 12.5px; font-weight: 600;
+  }
+  table.omnipong tr:first-child > th:first-child { border-top-left-radius: 7px; }
+  table.omnipong tr:first-child > th:last-child { border-top-right-radius: 7px; }
+  table.omnipong td { padding: 8px 10px; border: 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  table.omnipong tr:last-child > * { border-bottom: 0; }
+  table.omnipong tr:hover > td { background: #f6f9fb; }
+  table.omnipong td b { font-weight: 500; }
+  /* Contact and Ball Info in the eight-column tournament list */
+  table.omnipong td:is(:nth-child(6):nth-last-child(3), :nth-child(7):nth-last-child(2)) { white-space: nowrap; }
+
+  /* Draws and brackets (t=112). Bracket lines are cell borders drawn with
+     inline styles at exact pixel sizes, so change colours and fonts only,
+     never padding, size or border width. */
+  &.omni-draw {
+    body > table { max-width: none; margin: 0; }
+    td.omnipong > center { text-align: left; }
+    td.omnipong td { border-color: #9aa8b5 !important; font-family: var(--font); }
+    td.omnipong th {
+      background: var(--head); color: var(--ink);
+      border-color: #9aa8b5 !important; font-family: var(--font); font-weight: 600;
+    }
+    td.omnipong p[style*="#49A1F4"] { background-color: transparent !important; }
+    td[style*="LightGray"] { background-color: var(--head) !important; }
+    td.omni-win { background: #e2f3e9; }
+    td.omni-loss { background: #fbeceb; }
+  }
+}
+}
